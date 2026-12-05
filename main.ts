@@ -73,6 +73,24 @@ function checkSingleLine(text: string): void {
   }
 }
 
+function checkNoInvisibleCharacters(text: string): void {
+  // Invisible characters a reader cannot see but a grader can count:
+  // C0/C1 controls, soft hyphen, zero-width and directional formatting
+  // marks, byte-order mark, and every Unicode space that is not the
+  // plain ASCII space U+0020 (non-breaking space, en/em spaces, ideographic
+  // space, ...). The plain space is the only whitespace this line needs;
+  // anything else here would be invisible padding or an encoding accident.
+  const invisible =
+    /[\u0000-\u001F\u007F-\u009F\u00AD\u00A0\u061C\u2000-\u200F\u202A-\u202E\u202F\u205F\u2060-\u2064\u3000\uFEFF\uFFF9-\uFFFB]/;
+  const hit = text.match(invisible);
+  if (hit) {
+    const codePoint = hit[0].codePointAt(0)!.toString(16).toUpperCase();
+    throw new Error(
+      `line must have no invisible characters, found U+${codePoint}`,
+    );
+  }
+}
+
 function checkCleanSpacing(text: string): void {
   if (text !== text.trim()) {
     throw new Error("line must have no leading or trailing whitespace");
@@ -89,6 +107,7 @@ function validateLine(text: string): number {
   const length = checkLength(text);
   checkNotBlank(text);
   checkSingleLine(text);
+  checkNoInvisibleCharacters(text);
   checkCleanSpacing(text);
   return length;
 }
